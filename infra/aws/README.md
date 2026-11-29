@@ -48,4 +48,10 @@ La base de cada servicio queda en un volumen local del manager etiquetado. Si es
 
 Las credenciales del laboratorio y la IP pública de las EC2 pueden cambiar al reiniciar la sesión o las instancias. Revalida `aws sts get-caller-identity` y consulta las direcciones con `aws ec2 describe-instances`. Los archivos `.env` no se versionan ni forman parte de la imagen; en este despliegue de práctica sus valores se convierten en variables del servicio Swarm y deben tratarse como configuración local del laboratorio. Detén las EC2 cuando no necesites la demostración para conservar el presupuesto del laboratorio. CI/CD y provisión automatizada de recursos cloud corresponden al siguiente hito.
 
+## Estado del CD
+
+El manager tiene asociado `LabInstanceProfile` (`LabRole`). Se comprobó que Systems Manager lo reconoce como `Online` y que `AWS-RunShellScript` ejecuta un comando correctamente; la instancia volvió a quedar detenida. Los workflows `cd.yml` de Users y Tickets usan ese canal para desplegar sin abrir SSH a los runners de GitHub.
+
+Antes de la primera prueba de CD deben existir `/opt/eventpass/users/.env` y `/opt/eventpass/tickets/.env` en el manager, con los valores de cada stack y el mismo secreto JWT. Cada fork requiere los secretos temporales de Actions `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` y `AWS_SESSION_TOKEN`, que caducan con la sesión de AWS Academy. Se puede lanzar `CD Users` o `CD Tickets` manualmente desde `develop`; `CD_ENABLED=true` permite también el disparo por push cuando el laboratorio esté listo. La prueba real del flujo ECR → SSM → Swarm queda para el siguiente paso.
+
 Prueba realizada en el clúster de dos nodos: registro en Users `201`, login `200`, emisión en Tickets con JWT de Users `201` y consulta del ticket desde el segundo nodo `200`. Ambos servicios también escalaron de dos a tres réplicas y volvieron a dos manteniendo respuestas HTTP.
