@@ -357,6 +357,8 @@ La ejecución manual [CD Users](https://github.com/git-john-droid/Usuarios-Event
 
 Para demostrar CD desde un push, enciende ambos nodos, renueva los secretos AWS del fork y activa `CD_ENABLED` con `gh variable set CD_ENABLED --body true -R git-john-droid/Usuarios-EventPass`. Publica `develop` en el remoto `ci`, revisa que el workflow termine con la imagen del commit publicado y desactiva el disparo con `gh variable delete CD_ENABLED -R git-john-droid/Usuarios-EventPass` antes de detener el laboratorio.
 
+Esto se probó con el [CI](https://github.com/git-john-droid/Usuarios-EventPass/actions/runs/46240143594) y [CD](https://github.com/git-john-droid/Usuarios-EventPass/actions/runs/46240143551) disparados por el push de `4e8c60cb8206af234968ef123e828ba136e8f33f`: ambos pasaron y Swarm ejecutó esa imagen con Users `2/2` y PostgreSQL `1/1`. `CD_ENABLED` se eliminó después de la prueba.
+
 ## Información del proyecto
 
 - Puerto local coordinado: Users `8080`; Tickets `8081`.
