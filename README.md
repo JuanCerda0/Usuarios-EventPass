@@ -341,6 +341,8 @@ La topología y los pasos específicos de AWS Academy están en [infra/aws/READM
 
 `.github/workflows/ci.yml` se activa al publicar `develop`. En un runner Ubuntu 24.04 configura Java 21, ejecuta `./mvnw verify` con las pruebas independientes y construye la imagen Docker. Usa caché Maven, permisos de repositorio de solo lectura y revisiones fijas de las acciones oficiales. Esta primera etapa verifica el código y que GitHub Actions funcione en la cuenta; todavía no publica imágenes en ECR ni despliega en AWS. Esas etapas se incorporarán después de confirmar la ejecución y definir la autenticación compatible con las credenciales rotativas de AWS Academy.
 
+También puede iniciarse manualmente desde la pestaña Actions del fork, seleccionando `CI Users` y la rama `develop`.
+
 Para ejecutar CI durante el laboratorio, `develop` también se publica en el [fork de git-john-droid](https://github.com/git-john-droid/Usuarios-EventPass), configurado localmente como remoto `ci`. `origin` sigue siendo el repositorio de entrega; las ramas feature permanecen locales.
 
 ## Información del proyecto
