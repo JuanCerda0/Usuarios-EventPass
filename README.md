@@ -351,7 +351,9 @@ Para ejecutar CI durante el laboratorio, `develop` también se publica en el [fo
 
 El stack usa `restart_policy: any` para recuperar aplicación y PostgreSQL tras reiniciar una EC2. El CD comprueba también que la imagen solicitada sea la que Swarm conserva y que la actualización no haya terminado en rollback.
 
-En cada sesión de AWS Academy hay que renovar en el fork los secretos de Actions `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` y `AWS_SESSION_TOKEN`. El workflow puede iniciarse manualmente en `develop`. Para permitir que también se ejecute al publicar `develop`, configura la variable de Actions `CD_ENABLED=true` cuando el laboratorio esté listo. Si el manager está apagado, una ejecución automática publica la imagen y omite el despliegue; una ejecución manual informa el problema. El despliegue cloud y la comprobación HTTP de este flujo se validarán en el siguiente paso.
+En cada sesión de AWS Academy hay que renovar en el fork los secretos de Actions `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` y `AWS_SESSION_TOKEN`. El workflow puede iniciarse manualmente en `develop`. Para permitir que también se ejecute al publicar `develop`, configura la variable de Actions `CD_ENABLED=true` cuando el laboratorio esté listo. Si el manager está apagado, una ejecución automática publica la imagen y omite el despliegue; una ejecución manual informa el problema.
+
+La ejecución manual [CD Users](https://github.com/git-john-droid/Usuarios-EventPass/actions/runs/46221566725) completó Maven, ECR, SSM y Swarm con la imagen `a63b5625a4b44e7f57c1922f204ec7bc2342823f`. Users quedó `2/2` y PostgreSQL `1/1`. Junto con Tickets se probó registro `201`, login `200`, emisión `201` y consulta `200` desde nodos distintos. Las EC2 se detuvieron tras la prueba. El disparo automático por push sigue desactivado mientras el laboratorio está apagado.
 
 ## Información del proyecto
 
