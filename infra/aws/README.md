@@ -54,4 +54,6 @@ El manager tiene asociado `LabInstanceProfile` (`LabRole`). Se comprobó que Sys
 
 Antes de la primera prueba de CD deben existir `/opt/eventpass/users/.env` y `/opt/eventpass/tickets/.env` en el manager, con los valores de cada stack y el mismo secreto JWT. Cada fork requiere los secretos temporales de Actions `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` y `AWS_SESSION_TOKEN`, que caducan con la sesión de AWS Academy. Se puede lanzar `CD Users` o `CD Tickets` manualmente desde `develop`; `CD_ENABLED=true` permite también el disparo por push cuando el laboratorio esté listo. La prueba real del flujo ECR → SSM → Swarm queda para el siguiente paso.
 
+Los stacks usan `restart_policy: any` para que sus servicios vuelvan a iniciarse después de detener y encender las EC2. El CD verifica la etiqueta de imagen solicitada y el estado de la actualización, además de contar las réplicas; así un rollback a una imagen anterior no aparece como despliegue exitoso.
+
 Prueba realizada en el clúster de dos nodos: registro en Users `201`, login `200`, emisión en Tickets con JWT de Users `201` y consulta del ticket desde el segundo nodo `200`. Ambos servicios también escalaron de dos a tres réplicas y volvieron a dos manteniendo respuestas HTTP.
