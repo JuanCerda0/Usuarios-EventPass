@@ -280,10 +280,14 @@ La API queda disponible en `http://localhost:8080` (o el puerto definido en `SER
 
 Se pueden probar las rutas con Postman. Comienza registrando un comprador, inicia sesión y copia el `token` de la respuesta. Para las rutas `/api/v1/usuarios/me`, usa el encabezado `Authorization: Bearer <token>`. La desactivación es lógica y no se revierte iniciando sesión; usa una cuenta desechable para probar `DELETE`.
 
+### Pruebas automatizadas independientes
+
+Desde la raíz del repositorio, ejecuta `.\mvnw.cmd test`. La prueba inicia Users con una base H2 en memoria y credenciales exclusivamente de prueba; comprueba registro, login, consulta de perfil y rechazo de una consulta sin token. No requiere levantar PostgreSQL, Tickets, Órdenes ni Eventos. Para comprobar el comportamiento con PostgreSQL real, usa el Compose y Postman descritos arriba.
+
 ## Información del proyecto
 
 - Puerto local coordinado: Users `8080`; Tickets `8081`.
 - La comunicación acordada entre servicios es HTTP/REST y JSON.
-- API Gateway, SQS, Lambda y otros componentes de AWS quedan fuera de esta implementación local y pueden evaluarse al final si la pauta lo requiere.
+- La implementación local aún no incluye API Gateway, cola ni función serverless. La rúbrica de la evaluación los exige para el despliegue cloud posterior.
 - Contrato de referencia del equipo (documento mantenido fuera de este repositorio): `Contrato_Comunicacion_EventPass.md`.
 - Los cambios funcionales se integran primero en `develop`; `main` se reserva para versiones/releases.
