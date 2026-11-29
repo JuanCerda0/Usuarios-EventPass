@@ -284,6 +284,25 @@ Se pueden probar las rutas con Postman. Comienza registrando un comprador, inici
 
 Desde la raíz del repositorio, ejecuta `.\mvnw.cmd test`. La prueba inicia Users con una base H2 en memoria y credenciales exclusivamente de prueba; comprueba registro, login, consulta de perfil y rechazo de una consulta sin token. No requiere levantar PostgreSQL, Tickets, Órdenes ni Eventos. Para comprobar el comportamiento con PostgreSQL real, usa el Compose y Postman descritos arriba.
 
+### Ejecutar Users y PostgreSQL en contenedores
+
+Con Docker Desktop activo y `.env` configurado como en el paso 1, desde la raíz del repositorio:
+
+```powershell
+docker compose -f compose.postgres.yaml -f compose.app.yaml up -d --build
+docker compose -f compose.postgres.yaml -f compose.app.yaml ps
+```
+
+La API queda en `http://localhost:8080`. `compose.app.yaml` se combina con `compose.postgres.yaml`: el primero añade Users y el segundo mantiene la base propia. Dentro de la red de Compose se usa `postgres:5432`, aunque desde el host la base sigue en `127.0.0.1:5433`. La URL JDBC del `.env` sirve para ejecutar Java en el host; el Compose la reemplaza solo dentro del contenedor.
+
+Para detener ambos servicios sin borrar el volumen de PostgreSQL:
+
+```powershell
+docker compose -f compose.postgres.yaml -f compose.app.yaml down
+```
+
+El Dockerfile compila con JDK 21 y ejecuta con JRE 21 Alpine; separa las capas de dependencias y aplicación para aprovechar la caché. La imagen corre con UID 10001, sin permisos de root. Compose añade filesystem de solo lectura, `/tmp` temporal y elimina capacidades Linux. `.dockerignore` excluye `.env`, tests, resultados de compilación y metadatos locales del contexto de build. Las variables se cargan en el contenedor al iniciarlo; no se incorporan a la imagen. Para esta práctica se puede conservar la contraseña simple del ejemplo en un `.env` local, sin subir ese archivo a Git. La clave JWT debe seguir cumpliendo el mínimo de 256 bits y `STAFF_PROVISION_KEY` el mínimo de 32 caracteres.
+
 ## Información del proyecto
 
 - Puerto local coordinado: Users `8080`; Tickets `8081`.
