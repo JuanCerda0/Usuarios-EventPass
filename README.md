@@ -335,6 +335,8 @@ docker service scale eventpass-users_users=2
 
 El stack se elimina con `docker stack rm eventpass-users`. El volumen de PostgreSQL queda en el nodo etiquetado. Este despliegue de práctica mantiene una sola base: si se pierde ese nodo, la base no tiene conmutación automática. La alta disponibilidad de datos requeriría PostgreSQL administrado o almacenamiento compartido. Usuarios y Tickets se despliegan como stacks separados, cada uno con su base propia.
 
+La topología y los pasos específicos de AWS Academy están en [infra/aws/README.md](infra/aws/README.md).
+
 ## Información del proyecto
 
 - Puerto local coordinado: Users `8080`; Tickets `8081`.
