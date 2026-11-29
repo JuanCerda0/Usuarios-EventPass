@@ -46,7 +46,7 @@ Prueba `http://<IP_PUBLICA_MANAGER>:8080/api/v1/usuarios` y `http://<IP_PUBLICA_
 
 La base de cada servicio queda en un volumen local del manager etiquetado. Si ese nodo se pierde, los datos no pasan automáticamente al worker. Las réplicas de Users y Tickets sí pueden programarse en ambos nodos. El clúster de dos nodos es una demostración académica de escalado de aplicaciones, no una solución de alta disponibilidad de PostgreSQL.
 
-Las credenciales del laboratorio y la IP pública de las EC2 pueden cambiar al reiniciar la sesión o las instancias. Revalida `aws sts get-caller-identity` y consulta las direcciones con `aws ec2 describe-instances`. Los archivos `.env` no se versionan ni forman parte de la imagen; en este despliegue de práctica sus valores se convierten en variables del servicio Swarm y deben tratarse como configuración local del laboratorio. Detén las EC2 cuando no necesites la demostración para conservar el presupuesto del laboratorio. CI/CD y provisión automatizada de recursos cloud corresponden al siguiente hito.
+Las credenciales del laboratorio y la IP pública de las EC2 pueden cambiar al reiniciar la sesión o las instancias. Revalida `aws sts get-caller-identity` y consulta las direcciones con `aws ec2 describe-instances`. Los archivos `.env` no se versionan ni forman parte de la imagen; en este despliegue de práctica sus valores se convierten en variables del servicio Swarm y deben tratarse como configuración local del laboratorio. Detén las EC2 cuando no necesites la demostración para conservar el presupuesto del laboratorio. La provisión reproducible de recursos cloud sigue pendiente.
 
 ## Estado del CD
 
