@@ -31,7 +31,7 @@ El servicio no lista cuentas ni permite cambiar el rol desde el endpoint de perf
 
 Los componentes administrados por Spring reciben sus dependencias por constructor, señalado explícitamente con `@Autowired`.
 
-La API usa rutas sin prefijo `/api`. Las contraseñas se procesan con BCrypt. El JWT incluye emisor `eventpass-users`, el id de usuario en `sub`, los claims `email` y `rol`, y las fechas `iat` y `exp`. La duración predeterminada es de 3600 segundos.
+La API usa el prefijo `/api/v1`. Las contraseñas se procesan con BCrypt. El JWT incluye emisor `eventpass-users`, el id de usuario en `sub`, los claims `email` y `rol`, y las fechas `iat` y `exp`. La duración predeterminada es de 3600 segundos.
 
 ## Endpoints
 
@@ -39,18 +39,18 @@ Todas las rutas están bajo `http://localhost:8080` durante el desarrollo local.
 
 | Método | Ruta | Autenticación | Descripción |
 |---|---|---|---|
-| `POST` | `/usuarios` | No | Registra un comprador. |
-| `POST` | `/usuarios/staff` | Clave de provisión | Crea una cuenta STAFF controladamente. |
-| `POST` | `/auth/login` | No | Autentica y devuelve un JWT. |
-| `GET` | `/usuarios/me` | Bearer JWT | Consulta el perfil autenticado. |
-| `PATCH` | `/usuarios/me` | Bearer JWT | Actualiza nombre y/o correo propios. |
-| `DELETE` | `/usuarios/me` | Bearer JWT | Desactiva la cuenta propia (borrado lógico). |
+| `POST` | `/api/v1/usuarios` | No | Registra un comprador. |
+| `POST` | `/api/v1/usuarios/staff` | Clave de provisión | Crea una cuenta STAFF controladamente. |
+| `POST` | `/api/v1/auth/login` | No | Autentica y devuelve un JWT. |
+| `GET` | `/api/v1/usuarios/me` | Bearer JWT | Consulta el perfil autenticado. |
+| `PATCH` | `/api/v1/usuarios/me` | Bearer JWT | Actualiza nombre y/o correo propios. |
+| `DELETE` | `/api/v1/usuarios/me` | Bearer JWT | Desactiva la cuenta propia (borrado lógico). |
 
 ### Ejemplos de uso
 
 #### Registrar un comprador
 
-`POST /usuarios`
+`POST /api/v1/usuarios`
 
 ```json
 {
@@ -64,7 +64,7 @@ Responde `201 Created` con los datos públicos del usuario.
 
 #### Crear una cuenta STAFF
 
-`POST /usuarios/staff`, con el encabezado `X-Staff-Provision-Key` igual a `STAFF_PROVISION_KEY` configurada localmente:
+`POST /api/v1/usuarios/staff`, con el encabezado `X-Staff-Provision-Key` igual a `STAFF_PROVISION_KEY` configurada localmente:
 
 ```json
 {
@@ -78,7 +78,7 @@ El rol se establece en el servidor. La clave no va en el JSON. Este mecanismo si
 
 #### Iniciar sesión
 
-`POST /auth/login`
+`POST /api/v1/auth/login`
 
 ```json
 {
@@ -108,11 +108,11 @@ Credenciales incorrectas o una cuenta inactiva responden `401 Unauthorized`.
 
 #### Consultar perfil
 
-`GET /usuarios/me` con `Authorization: Bearer <JWT>`. Responde `200 OK` con el perfil actual.
+`GET /api/v1/usuarios/me` con `Authorization: Bearer <JWT>`. Responde `200 OK` con el perfil actual.
 
 #### Actualizar perfil
 
-`PATCH /usuarios/me` con `Authorization: Bearer <JWT>`. Se debe enviar al menos un campo:
+`PATCH /api/v1/usuarios/me` con `Authorization: Bearer <JWT>`. Se debe enviar al menos un campo:
 
 ```json
 {
@@ -125,7 +125,7 @@ Credenciales incorrectas o una cuenta inactiva responden `401 Unauthorized`.
 
 #### Desactivar cuenta
 
-`DELETE /usuarios/me` con `Authorization: Bearer <JWT>`. Responde `204 No Content` y deja la cuenta inactiva, sin borrarla físicamente. Las cuentas inactivas no pueden iniciar sesión ni consultar su perfil.
+`DELETE /api/v1/usuarios/me` con `Authorization: Bearer <JWT>`. Responde `204 No Content` y deja la cuenta inactiva, sin borrarla físicamente. Las cuentas inactivas no pueden iniciar sesión ni consultar su perfil.
 
 ### Respuestas de error
 
@@ -154,19 +154,19 @@ sequenceDiagram
     participant Users
     participant DB as PostgreSQL de Users
     Comprador->>API: Envía datos de registro
-    API->>Users: POST /usuarios
+    API->>Users: POST /api/v1/usuarios
     Users->>DB: Valida unicidad y guarda hash BCrypt
     DB-->>Users: Usuario COMPRADOR activo
     Users-->>API: 201 + perfil público
     Comprador->>API: Inicia sesión
-    API->>Users: POST /auth/login
+    API->>Users: POST /api/v1/auth/login
     Users->>DB: Busca correo y verifica contraseña/estado
     DB-->>Users: Usuario activo
     Users-->>API: 200 + JWT firmado
     API-->>Comprador: Sesión con token Bearer
 ```
 
-Para consultar o modificar `/usuarios/me`, el cliente envía el JWT en `Authorization`. Users verifica firma, emisor y expiración, obtiene el id desde `sub` y confirma el estado actual de la cuenta al consultar o actualizar el perfil.
+Para consultar o modificar `/api/v1/usuarios/me`, el cliente envía el JWT en `Authorization`. Users verifica firma, emisor y expiración, obtiene el id desde `sub` y confirma el estado actual de la cuenta al consultar o actualizar el perfil.
 
 La desactivación evita nuevos inicios de sesión y el acceso al perfil de Users. No revoca inmediatamente un JWT ya emitido en los otros microservicios: si estos validan los tokens localmente, podrían aceptarlo hasta su expiración. La revocación inmediata requeriría acordar un mecanismo adicional entre servicios.
 
@@ -185,7 +185,7 @@ sequenceDiagram
     participant Ordenes
     participant Tickets
     Comprador->>BFF: Inicia sesión
-    BFF->>Users: POST /auth/login
+    BFF->>Users: POST /api/v1/auth/login
     Users-->>BFF: JWT + usuarioId y rol
     Comprador->>BFF: Solicita comprar entradas
     BFF->>Ordenes: POST /ordenes (usuarioId, eventoId, cantidad)
@@ -193,7 +193,7 @@ sequenceDiagram
     Ordenes->>Eventos: POST /interno/eventos/{eventoId}/reservas
     Eventos-->>Ordenes: Reserva confirmada o AFORO_INSUFICIENTE
     alt Aforo reservado
-        Ordenes->>Tickets: POST /interno/tickets
+        Ordenes->>Tickets: POST /interno/tickets (ruta temporal compatible)
         Tickets-->>Ordenes: Tickets emitidos
         Ordenes->>Ordenes: Cambia estado a EMITIDA
         Ordenes-->>BFF: 201 + orden y tickets
@@ -278,7 +278,7 @@ La API queda disponible en `http://localhost:8080` (o el puerto definido en `SER
 
 ### 4. Probar
 
-Se pueden probar las rutas con Postman. Comienza registrando un comprador, inicia sesión y copia el `token` de la respuesta. Para las rutas `/usuarios/me`, usa el encabezado `Authorization: Bearer <token>`. La desactivación es lógica y no se revierte iniciando sesión; usa una cuenta desechable para probar `DELETE`.
+Se pueden probar las rutas con Postman. Comienza registrando un comprador, inicia sesión y copia el `token` de la respuesta. Para las rutas `/api/v1/usuarios/me`, usa el encabezado `Authorization: Bearer <token>`. La desactivación es lógica y no se revierte iniciando sesión; usa una cuenta desechable para probar `DELETE`.
 
 ## Información del proyecto
 
