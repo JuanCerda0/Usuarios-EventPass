@@ -22,7 +22,7 @@ services:
         constraints:
           - node.labels.eventpass_db == true
       restart_policy:
-        condition: on-failure
+        condition: any
 
   users:
     image: "${USERS_IMAGE:-eventpass-users:local}"
@@ -56,7 +56,7 @@ services:
         parallelism: 1
         order: stop-first
       restart_policy:
-        condition: on-failure
+        condition: any
       resources:
         limits:
           memory: 768M
