@@ -1,0 +1,51 @@
+# Clúster EventPass en AWS Academy
+
+Esta carpeta documenta la preparación de un clúster Docker Swarm para Users y Tickets en `us-east-1`. El laboratorio utiliza `vockey` para SSH y el rol disponible `LabRole`. Las imágenes se publican en repositorios privados de Amazon ECR; no hace falta una sesión de Docker Hub o Docker Desktop.
+
+## Recursos de la práctica
+
+- Dos EC2 Amazon Linux 2023 `t3.small`, una manager y una worker, en la misma subred pública de la VPC predeterminada, con discos gp3 de 20 GiB.
+- Un grupo de seguridad compartido. SSH (`22/tcp`) y las API (`8080/tcp`, `8081/tcp`) se limitan a la IP pública del estudiante. Entre los nodos se permiten `2377/tcp`, `7946/tcp+udp` y `4789/udp` usando el propio grupo como origen. PostgreSQL no se publica.
+- ECR privado con repositorios `eventpass-users` y `eventpass-tickets`. Cada imagen recibe como etiqueta el commit de `develop`; los repositorios usan etiquetas inmutables.
+- Dos stacks independientes: cada uno tiene dos réplicas de aplicación y una base PostgreSQL. Las bases usan volúmenes locales en el nodo etiquetado `eventpass_db=true`.
+
+`amazon-linux-docker.sh` se entrega como user data al crear las EC2. Instala Docker Engine, lo inicia y añade `ec2-user` al grupo `docker`. En la primera sesión SSH se usa `sudo docker`; la pertenencia al grupo se aplica a sesiones nuevas.
+
+## Preparar y publicar imágenes
+
+Desde cada repositorio, con AWS CLI configurado para el laboratorio y Docker Desktop encendido:
+
+```sh
+aws sts get-caller-identity --region us-east-1
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin <CUENTA>.dkr.ecr.us-east-1.amazonaws.com
+docker build --build-arg VCS_REF=<COMMIT_DEVELOP> -t <CUENTA>.dkr.ecr.us-east-1.amazonaws.com/eventpass-users:<COMMIT_DEVELOP> .
+docker push <CUENTA>.dkr.ecr.us-east-1.amazonaws.com/eventpass-users:<COMMIT_DEVELOP>
+```
+
+Para Tickets, sustituye el nombre del repositorio de ECR y el commit. La autenticación de ECR usa un token temporal de AWS CLI; no copies el token a un archivo ni al repositorio.
+
+## Iniciar y desplegar el clúster
+
+Conecta por SSH usando el archivo `labsuser.pem` del laboratorio. En el manager, inicia Swarm con la IP privada y asigna la etiqueta de datos mediante `scripts/init-swarm.sh` del repositorio Users. Obtén en el manager `docker swarm join-token worker` y ejecuta el comando resultante en la EC2 worker. Para añadir managers adicionales, usa `docker swarm join-token manager`; el ejemplo de laboratorio mantiene un solo manager, por lo que no ofrece alta disponibilidad del plano de control.
+
+Copia `stack.swarm.yaml`, `scripts/deploy-swarm.sh` y el `.env` local de cada repositorio al manager. Limita los dos `.env` a permisos `600`. La clave JWT de Tickets debe coincidir con la de Users. En el manager, inicia sesión en ECR con Docker CLI y ejecuta `sudo sh scripts/deploy-swarm.sh <URI_ECR:COMMIT>` desde cada repositorio. El script incluye `--with-registry-auth` para que el worker pueda descargar la imagen privada.
+
+Comprueba el despliegue con:
+
+```sh
+sudo docker node ls
+sudo docker stack services eventpass-users
+sudo docker stack services eventpass-tickets
+sudo docker service ps eventpass-users_users
+sudo docker service ps eventpass-tickets_tickets
+```
+
+Prueba `http://<IP_PUBLICA_MANAGER>:8080/api/v1/usuarios` y `http://<IP_PUBLICA_WORKER>:8081/api/v1/interno/tickets` con el método y autenticación correspondientes. El routing mesh de Swarm permite usar cualquiera de los dos nodos. Para demostrar escalado, usa `sudo docker service scale eventpass-users_users=3` y luego `=2`; repite con Tickets y verifica las respuestas HTTP.
+
+## Persistencia y operación
+
+La base de cada servicio queda en un volumen local del manager etiquetado. Si ese nodo se pierde, los datos no pasan automáticamente al worker. Las réplicas de Users y Tickets sí pueden programarse en ambos nodos. El clúster de dos nodos es una demostración académica de escalado de aplicaciones, no una solución de alta disponibilidad de PostgreSQL.
+
+Las credenciales del laboratorio y la IP pública de las EC2 pueden cambiar al reiniciar la sesión o las instancias. Revalida `aws sts get-caller-identity` y consulta las direcciones con `aws ec2 describe-instances`. Los archivos `.env` no se versionan ni forman parte de la imagen; en este despliegue de práctica sus valores se convierten en variables del servicio Swarm y deben tratarse como configuración local del laboratorio. Detén las EC2 cuando no necesites la demostración para conservar el presupuesto del laboratorio. CI/CD y provisión automatizada de recursos cloud corresponden al siguiente hito.
+
+Prueba realizada en el clúster de dos nodos: registro en Users `201`, login `200`, emisión en Tickets con JWT de Users `201` y consulta del ticket desde el segundo nodo `200`. Ambos servicios también escalaron de dos a tres réplicas y volvieron a dos manteniendo respuestas HTTP.
