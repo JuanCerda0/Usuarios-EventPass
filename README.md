@@ -29,6 +29,8 @@ El servicio no lista cuentas ni permite cambiar el rol desde el endpoint de perf
 | Tokens | JWT firmado con HMAC, usando JJWT 0.13.0 |
 | Puerto local | 8080 (configurable con `SERVER_PORT`) |
 
+Los componentes administrados por Spring reciben sus dependencias por constructor, señalado explícitamente con `@Autowired`.
+
 La API usa rutas sin prefijo `/api`. Las contraseñas se procesan con BCrypt. El JWT incluye emisor `eventpass-users`, el id de usuario en `sub`, los claims `email` y `rol`, y las fechas `iat` y `exp`. La duración predeterminada es de 3600 segundos.
 
 ## Endpoints
