@@ -337,6 +337,10 @@ El stack se elimina con `docker stack rm eventpass-users`. El volumen de Postgre
 
 La topología y los pasos específicos de AWS Academy están en [infra/aws/README.md](infra/aws/README.md).
 
+### Integración continua
+
+`.github/workflows/ci.yml` se activa al publicar `develop`. En un runner Ubuntu 24.04 configura Java 21, ejecuta `./mvnw verify` con las pruebas independientes y construye la imagen Docker. Usa caché Maven, permisos de repositorio de solo lectura y revisiones fijas de las acciones oficiales. Esta primera etapa verifica el código y que GitHub Actions funcione en la cuenta; todavía no publica imágenes en ECR ni despliega en AWS. Esas etapas se incorporarán después de confirmar la ejecución y definir la autenticación compatible con las credenciales rotativas de AWS Academy.
+
 ## Información del proyecto
 
 - Puerto local coordinado: Users `8080`; Tickets `8081`.
