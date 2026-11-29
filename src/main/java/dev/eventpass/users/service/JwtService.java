@@ -6,6 +6,7 @@ import java.util.Date;
 
 import javax.crypto.SecretKey;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +25,7 @@ public class JwtService {
     private final SecretKey claveFirma;
     private final long duracionSegundos;
 
+    @Autowired
     public JwtService(
         @Value("${app.jwt.secret-base64}") String claveBase64,
         @Value("${app.jwt.expiration-seconds}") long duracionSegundos
