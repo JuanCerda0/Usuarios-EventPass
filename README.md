@@ -363,6 +363,6 @@ Esto se probó con el [CI](https://github.com/git-john-droid/Usuarios-EventPass/
 
 - Puerto local coordinado: Users `8080`; Tickets `8081`.
 - La comunicación acordada entre servicios es HTTP/REST y JSON.
-- La implementación local aún no incluye API Gateway, cola ni función serverless. La rúbrica de la evaluación los exige para el despliegue cloud posterior.
+- Users conserva un despliegue independiente; el flujo integrado del laboratorio ya usa SQS y una Lambda consumidora desde Órdenes. API Gateway sigue pendiente.
 - Contrato de referencia del equipo (documento mantenido fuera de este repositorio): `Contrato_Comunicacion_EventPass.md`.
 - Los cambios funcionales se integran primero en `develop`; `main` se reserva para versiones/releases.
