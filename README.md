@@ -363,6 +363,6 @@ Esto se probó con el [CI](https://github.com/git-john-droid/Usuarios-EventPass/
 
 - Puerto local coordinado: Users `8080`; Tickets `8081`.
 - La comunicación acordada entre servicios es HTTP/REST y JSON.
-- Users conserva un despliegue independiente; el flujo integrado del laboratorio ya usa SQS y una Lambda consumidora desde Órdenes. API Gateway sigue pendiente.
+- Users conserva un despliegue independiente. La API Gateway `https://mgwgf1bfod.execute-api.us-east-1.amazonaws.com` expone registro, login y perfil propio mediante un ALB interno; las operaciones de perfil requieren JWT validado por una Lambda autorizadora y de nuevo por Users. La provisión de STAFF y Actuator no tienen ruta externa. El acceso CIDR directo a `8080` se retiró; ALB y el clúster mantienen acceso privado. Desde el Gateway se registraron compradores y se iniciaron sesiones para las órdenes reales `4` y `5`, que cruzaron SQS y la Lambda consumidora. Configuración y prueba reproducible: `Tickets-EventPass/infra/aws/README.md` en el espacio de trabajo.
 - Contrato de referencia del equipo (documento mantenido fuera de este repositorio): `Contrato_Comunicacion_EventPass.md`.
 - Los cambios funcionales se integran primero en `develop`; `main` se reserva para versiones/releases.
