@@ -1,19 +1,19 @@
 # Clúster EventPass en AWS Academy
 
-Esta carpeta documenta la preparación de un clúster Docker Swarm para Users y Tickets en `us-east-1`. El laboratorio utiliza `vockey` para SSH y el rol disponible `LabRole`. Las imágenes se publican en repositorios privados de Amazon ECR; no hace falta una sesión de Docker Hub o Docker Desktop.
+Esta carpeta documenta la preparación inicial del clúster Docker Swarm en `us-east-1` y sus pruebas históricas. El despliegue actual incluye Users, Tickets, Órdenes y Eventos; el flujo SQS/Lambda y el acceso público por API Gateway se documentan en el [README AWS de Tickets](https://github.com/JuanCerda0/Tickets-EventPass/blob/develop/infra/aws/README.md). El laboratorio utiliza `vockey` para SSH y `LabRole`. Las imágenes se publican en ECR privado, sin Docker Hub.
 
 ## Recursos de la práctica
 
-- Dos EC2 Amazon Linux 2023 `t3.small`, una manager y una worker, en la misma subred pública de la VPC predeterminada, con discos gp3 de 20 GiB.
-- Un grupo de seguridad compartido. SSH (`22/tcp`) y las API (`8080/tcp`, `8081/tcp`) se limitan a la IP pública del estudiante. Entre los nodos se permiten `2377/tcp`, `7946/tcp+udp` y `4789/udp` usando el propio grupo como origen. PostgreSQL no se publica.
-- ECR privado con repositorios `eventpass-users` y `eventpass-tickets`. Cada imagen recibe como etiqueta el commit de `develop`; los repositorios usan etiquetas inmutables.
-- Dos stacks independientes: cada uno tiene dos réplicas de aplicación y una base PostgreSQL. Las bases usan volúmenes locales en el nodo etiquetado `eventpass_db=true`.
+- Dos EC2 Amazon Linux 2023, una manager `t3.medium` y una worker `t3.small`, en la misma VPC y zona de disponibilidad. El manager se amplió desde `t3.small` al incorporar los cuatro stacks.
+- Un grupo de seguridad compartido para la comunicación privada del clúster. Los puertos de Users y Tickets aceptan el ALB interno y el grupo del clúster, no acceso HTTP directo desde Internet; las bases no publican sus puertos. API Gateway ofrece las rutas externas permitidas.
+- ECR privado con repositorios para los cuatro servicios. Cada imagen funcional se etiqueta con el SHA del commit de `develop`; los repositorios usan etiquetas inmutables.
+- Cuatro stacks independientes, cada uno con dos réplicas de aplicación y una base persistente. Los volúmenes de las bases quedan en el nodo etiquetado `eventpass_db=true`.
 
 `amazon-linux-docker.sh` se entrega como user data al crear las EC2. Instala Docker Engine, lo inicia y añade `ec2-user` al grupo `docker`. En la primera sesión SSH se usa `sudo docker`; la pertenencia al grupo se aplica a sesiones nuevas.
 
 ## Preparar y publicar imágenes
 
-Desde cada repositorio, con AWS CLI configurado para el laboratorio y Docker Desktop encendido:
+El CD de cada fork publica la imagen automáticamente desde `develop`. Para una publicación manual desde cada repositorio, con AWS CLI y Docker Desktop disponibles:
 
 ```sh
 aws sts get-caller-identity --region us-east-1
@@ -40,15 +40,15 @@ sudo docker service ps eventpass-users_users
 sudo docker service ps eventpass-tickets_tickets
 ```
 
-Prueba `http://<IP_PUBLICA_MANAGER>:8080/api/v1/usuarios` y `http://<IP_PUBLICA_WORKER>:8081/api/v1/interno/tickets` con el método y autenticación correspondientes. El routing mesh de Swarm permite usar cualquiera de los dos nodos. Para demostrar escalado, usa `sudo docker service scale eventpass-users_users=3` y luego `=2`; repite con Tickets y verifica las respuestas HTTP.
+Prueba registro, login y consultas permitidas por API Gateway. Las rutas internas se verifican desde el clúster o Lambda, con sus credenciales; los puertos de las EC2 no están abiertos para pruebas HTTP públicas directas. El routing mesh de Swarm permite acceder a las réplicas desde los nodos. Para demostrar escalado, usa `sudo docker service scale eventpass-users_users=3` y luego `=2`; repite con Tickets y verifica las respuestas HTTP. La compra durante el escalado de Eventos está registrada en el README AWS de Tickets.
 
 ## Persistencia y operación
 
 La base de cada servicio queda en un volumen local del manager etiquetado. Si ese nodo se pierde, los datos no pasan automáticamente al worker. Las réplicas de Users y Tickets sí pueden programarse en ambos nodos. El clúster de dos nodos es una demostración académica de escalado de aplicaciones, no una solución de alta disponibilidad de PostgreSQL.
 
-Las credenciales del laboratorio y la IP pública de las EC2 pueden cambiar al reiniciar la sesión o las instancias. Revalida `aws sts get-caller-identity` y consulta las direcciones con `aws ec2 describe-instances`. Los archivos `.env` no se versionan ni forman parte de la imagen; en este despliegue de práctica sus valores se convierten en variables del servicio Swarm y deben tratarse como configuración local del laboratorio. Detén las EC2 cuando no necesites la demostración para conservar el presupuesto del laboratorio. La provisión reproducible de recursos cloud sigue pendiente.
+Las credenciales del laboratorio y la IP pública de las EC2 pueden cambiar al reiniciar la sesión o las instancias. Revalida `aws sts get-caller-identity` y consulta las direcciones con `aws ec2 describe-instances`. Los archivos `.env` no se versionan ni forman parte de la imagen; en este despliegue de práctica sus valores se convierten en variables del servicio Swarm. Detén las EC2 cuando no necesites la demostración para conservar el presupuesto. Los CD reconcilian los recursos de aplicación; la creación inicial de EC2/VPC y la unión de Swarm siguen siendo pasos de preparación del laboratorio.
 
-## Estado del CD
+## Evidencia histórica del CD de Users y Tickets
 
 El manager tiene asociado `LabInstanceProfile` (`LabRole`). Se comprobó que Systems Manager lo reconoce como `Online` y que `AWS-RunShellScript` ejecuta un comando correctamente; la instancia volvió a quedar detenida. Los workflows `cd.yml` de Users y Tickets usan ese canal para desplegar sin abrir SSH a los runners de GitHub.
 

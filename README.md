@@ -2,7 +2,7 @@
 
 Users administra las cuentas y la autenticación de EventPass. Registra compradores, crea cuentas STAFF mediante una clave de provisión, inicia sesión y emite JWT para que las solicitudes autenticadas puedan ser reconocidas por los demás servicios.
 
-Este repositorio contiene solo el microservicio Users. Cada microservicio mantiene sus propios datos y se comunica con los demás mediante HTTP/REST y JSON. El contrato local acordado está pensado para que Ordenes coordine una compra entre Eventos y Tickets.
+Este repositorio contiene solo el microservicio Users. Cada microservicio mantiene sus propios datos. En la compra desplegada, Órdenes publica un mensaje en SQS y una Lambda coordina la reserva en Eventos, la emisión en Tickets y el estado final de Órdenes; Users aporta la identidad del comprador mediante JWT.
 
 ## Qué hace
 
@@ -170,7 +170,7 @@ Para consultar o modificar `/api/v1/usuarios/me`, el cliente envía el JWT en `A
 
 La desactivación evita nuevos inicios de sesión y el acceso al perfil de Users. No revoca inmediatamente un JWT ya emitido en los otros microservicios: si estos validan los tokens localmente, podrían aceptarlo hasta su expiración. La revocación inmediata requeriría acordar un mecanismo adicional entre servicios.
 
-## Flujo esperado con los demás microservicios
+## Flujo integrado con los demás microservicios
 
 Users no invoca a Eventos, Ordenes ni Tickets para registrar o autenticar. El cliente o BFF obtiene un JWT de Users y lo presenta al usar operaciones protegidas. Cada servicio que acepte ese JWT debe verificar su firma, emisor y expiración con la configuración acordada; no debería confiar solo en los campos que envíe el cliente. Como esta implementación usa firma HMAC, los servicios que validen tokens necesitan la misma clave JWT secreta, entregada por configuración local y nunca guardada en Git.
 
@@ -181,29 +181,39 @@ sequenceDiagram
     actor Comprador
     participant BFF as Cliente o BFF
     participant Users
-    participant Eventos
+    participant Gateway as API Gateway
     participant Ordenes
+    participant SQS
+    participant Lambda
+    participant Eventos
     participant Tickets
     Comprador->>BFF: Inicia sesión
-    BFF->>Users: POST /api/v1/auth/login
+    BFF->>Gateway: POST /api/v1/auth/login
+    Gateway->>Users: Autenticación
     Users-->>BFF: JWT + usuarioId y rol
     Comprador->>BFF: Solicita comprar entradas
-    BFF->>Ordenes: POST /ordenes (usuarioId, eventoId, cantidad)
-    Ordenes->>Ordenes: Guarda orden PENDIENTE
-    Ordenes->>Eventos: POST /interno/eventos/{eventoId}/reservas
-    Eventos-->>Ordenes: Reserva confirmada o AFORO_INSUFICIENTE
+    BFF->>Gateway: POST /api/v1/ordenes + JWT
+    Gateway->>Ordenes: Compra autenticada
+    Ordenes->>Ordenes: Guarda orden PENDIENTE y outbox
+    Ordenes-->>BFF: 202 + orden PENDIENTE
+    Ordenes->>SQS: Publica ORDEN_PENDIENTE
+    SQS->>Lambda: Entrega mensaje
+    Lambda->>Ordenes: Consulta orden persistida
+    Lambda->>Eventos: POST /api/v1/interno/eventos/{id}/reservas
+    Eventos-->>Lambda: Reserva o AFORO_INSUFICIENTE
     alt Aforo reservado
-        Ordenes->>Tickets: POST /interno/tickets (ruta temporal compatible)
-        Tickets-->>Ordenes: Tickets emitidos
-        Ordenes->>Ordenes: Cambia estado a EMITIDA
-        Ordenes-->>BFF: 201 + orden y tickets
+        Lambda->>Tickets: POST /api/v1/interno/emisiones
+        Tickets-->>Lambda: Tickets emitidos
+        Lambda->>Ordenes: PATCH estado EMITIDA
     else Sin aforo
-        Ordenes->>Ordenes: Cambia estado a RECHAZADA
-        Ordenes-->>BFF: 409 + motivo
+        Lambda->>Ordenes: PATCH estado RECHAZADA
     end
+    BFF->>Gateway: GET /api/v1/ordenes/{id} + JWT
+    Gateway->>Ordenes: Consulta autenticada
+    Ordenes-->>BFF: Estado final
 ```
 
-Ordenes coordina las llamadas locales de forma síncrona: registra primero la orden como `PENDIENTE`, solicita reserva a Eventos y luego emisión a Tickets. Users aporta identidad, credenciales y rol; no es el coordinador de la compra. El contrato también define que Tickets consulta tickets por `usuarioId` y que STAFF valida códigos de acceso.
+Órdenes acepta la compra sin esperar la reserva ni la emisión. SQS entrega el trabajo a Lambda, que usa rutas internas con clave de servicio y actualiza el estado final de la orden. El comprador consulta después su orden y sus tickets por API Gateway. Users aporta identidad, credenciales y rol; STAFF valida códigos de acceso en Tickets. La prueba externa completa está documentada en el [README AWS de Tickets](https://github.com/JuanCerda0/Tickets-EventPass/blob/develop/infra/aws/README.md).
 
 ### Responsabilidad y propiedad de datos
 
